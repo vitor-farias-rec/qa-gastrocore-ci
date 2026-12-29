@@ -1,0 +1,19 @@
+{
+  "name": "qa-gastrocore-ci",
+  "version": "1.0.0",
+  "description": "Esteira CI Playwright E2E contra o GastroCore Lab",
+  "scripts": {
+    "test:e2e": "playwright test --project=chromium",
+    "test:e2e:firefox": "playwright test --project=firefox",
+    "test:e2e:webkit": "playwright test --project=webkit",
+    "show-report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  }
+}

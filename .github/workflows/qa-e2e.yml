@@ -1,0 +1,77 @@
+name: QA E2E | GastroCore Lab
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      browser:
+        description: 'Navegador (project do Playwright)'
+        required: true
+        default: chromium
+        type: choice
+        options:
+          - chromium
+          - firefox
+          - webkit
+
+permissions:
+  contents: read
+
+# Cancela execucoes antigas do mesmo branch/ref.
+concurrency:
+  group: qa-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: Playwright E2E (${{ inputs.browser || 'chromium' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      CI: 'true'
+      # Destino dos testes; QA3_WEB_URL mantido por compatibilidade.
+      BASE_URL: ${{ vars.BASE_URL || 'https://lab.gastrocore.cesic.com.br' }}
+      QA3_WEB_URL: ${{ vars.BASE_URL || 'https://lab.gastrocore.cesic.com.br' }}
+      # Segredos do Lab/HML configurados no GitHub Actions.
+      QA3_API_KEY: ${{ secrets.QA3_API_KEY }}
+      QA3_ADMIN_PIN: ${{ secrets.QA3_ADMIN_PIN }}
+      QA3_MANAGER_PIN: ${{ secrets.QA3_MANAGER_PIN }}
+      QA3_NUTRI_PIN: ${{ secrets.QA3_NUTRI_PIN }}
+      QA3_STOCK_PIN: ${{ secrets.QA3_STOCK_PIN }}
+      QA3_FINANCE_PIN: ${{ secrets.QA3_FINANCE_PIN }}
+      QA3_COOK_PIN: ${{ secrets.QA3_COOK_PIN }}
+      QA3_SCALE_PIN: ${{ secrets.QA3_SCALE_PIN }}
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Instalar navegador (${{ inputs.browser || 'chromium' }})
+        run: npx playwright install --with-deps ${{ inputs.browser || 'chromium' }}
+
+      - name: Executar testes E2E (Playwright)
+        run: npx playwright test --project=${{ inputs.browser || 'chromium' }}
+
+      - name: Publicar relatorio HTML e evidencias (Artifact)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: warn
